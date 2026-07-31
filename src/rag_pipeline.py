@@ -139,7 +139,8 @@ def grade_chunk_relevance(query: str, chunk: str) -> bool:
 Retrieved passage:
 \"\"\"{chunk[:800]}\"\"\"
 
-Does this passage contain information that helps answer the question?
+Does this passage directly help answer the question — not just mention a similar
+topic or keyword, but actually contain the specific information asked for?
 Reply with exactly one word: YES or NO."""
     verdict = complete(prompt, temperature=0.0).strip().upper()
     return verdict.startswith("YES")

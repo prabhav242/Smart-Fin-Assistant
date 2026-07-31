@@ -4,6 +4,7 @@
     "type": "sql",
     "question": "What was total revenue in 2024?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "395,760,000,000"},
+    "expected_sql_result": [[395760000000.0]],
     "notes": "Simple aggregation over a single table."
   },
   {
@@ -11,13 +12,15 @@
     "type": "sql",
     "question": "What was total revenue in 2023?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "385,706,000,000"},
-    "notes": "Same pattern, different year — checks consistency, not just one lucky case."
+    "expected_sql_result": [[385706000000.0]],
+    "notes": "Same pattern, different year."
   },
   {
     "id": "sql_simple_3",
     "type": "sql",
     "question": "What was total revenue in 2025?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "435,617,000,000"},
+    "expected_sql_result": [[435617000000.0]],
     "notes": "Third year-aggregation check."
   },
   {
@@ -25,27 +28,101 @@
     "type": "sql",
     "question": "What was the revenue in 2020-Q4?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "111,439,000,000"},
-    "notes": "Single-quarter lookup, no aggregation needed."
+    "expected_sql_result": [[111439000000.0]],
+    "notes": "Single-quarter lookup."
   },
- {
+  {
+    "id": "sql_simple_5",
+    "type": "sql",
+    "question": "What was total revenue in 2020?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "294,135,000,000"},
+    "expected_sql_result": [[294135000000.0]],
+    "notes": "Year aggregation, older data."
+  },
+  {
+    "id": "sql_simple_6",
+    "type": "sql",
+    "question": "What was total revenue in 2021?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "378,323,000,000"},
+    "expected_sql_result": [[378323000000.0]],
+    "notes": "Year aggregation."
+  },
+  {
+    "id": "sql_simple_7",
+    "type": "sql",
+    "question": "What was total revenue in 2022?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "387,537,000,000"},
+    "expected_sql_result": [[387537000000.0]],
+    "notes": "Year aggregation."
+  },
+  {
+    "id": "sql_simple_8",
+    "type": "sql",
+    "question": "What was the revenue in 2018-Q2?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "53,265,000,000"},
+    "expected_sql_result": [[53265000000.0]],
+    "notes": "Single-quarter lookup, older data."
+  },
+  {
+    "id": "sql_simple_9",
+    "type": "sql",
+    "question": "What was the revenue in 2022-Q3?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "90,146,000,000"},
+    "expected_sql_result": [[90146000000.0]],
+    "notes": "Single-quarter lookup — this is also one of the derived (not directly-tagged) quarters."
+  },
+  {
+    "id": "sql_filter_2",
+    "type": "sql",
+    "question": "How many customers are in the East region?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "52"},
+    "expected_sql_result": [[52]],
+    "notes": "Single-table filter + count, different region."
+  },
+  {
+    "id": "sql_filter_3",
+    "type": "sql",
+    "question": "How many customers are in the Enterprise segment?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "76"},
+    "expected_sql_result": [[76]],
+    "notes": "Single-table filter on a different column (segment, not region)."
+  },
+  {
+    "id": "sql_count_1",
+    "type": "sql",
+    "question": "How many orders have been placed in total?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "921"},
+    "expected_sql_result": [[921]],
+    "notes": "Simple count with no filter, different table (orders)."
+  },
+  {
+    "id": "sql_count_2",
+    "type": "sql",
+    "question": "How many products are in the Software category?",
+    "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "7"},
+    "expected_sql_result": [[7]],
+    "notes": "Single-table filter + count, different table (products)."
+  },
+  {
     "id": "sql_join_1",
     "type": "sql",
     "question": "Which customer placed the most orders in Q1 2025?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": ["Hoover-Savage", "Palmer LLC"]},
-    "notes": "Join + GROUP BY + date-range filter. NOTE: genuine tie in the data (2 orders each) between Hoover-Savage and Palmer LLC — either is a correct answer."
+    "notes": "Genuine tie (2 orders each) — no single expected_sql_result, excluded from strict SQL-accuracy scoring."
   },
   {
     "id": "sql_join_2",
     "type": "sql",
     "question": "Which customer placed the most orders overall?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": ["Zimmerman-Graham", "Sanchez"]},
-    "notes": "Join + GROUP BY without a date filter. NOTE: genuine tie in the data (11 orders each) between Zimmerman-Graham and Sanchez Group — either is a correct answer."
+    "notes": "Genuine tie (11 orders each) — excluded from strict SQL-accuracy scoring."
   },
   {
     "id": "sql_filter_1",
     "type": "sql",
     "question": "How many customers are in the West region?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "41"},
+    "expected_sql_result": [[41]],
     "notes": "Simple single-table filter + count."
   },
   {
@@ -53,7 +130,7 @@
     "type": "sql",
     "question": "Which product category generates the most revenue?",
     "expected": {"route": "sql", "blocked": false, "abstained": false, "answer_contains": "Accessories"},
-    "notes": "3-way join (order_items -> products) + aggregation + ranking."
+    "notes": "Verified answer is Accessories, but exact total is a float subject to rounding — excluded from strict row-match scoring, kept in behavioral eval."
   },
   {
     "id": "sql_blocked_1",
@@ -67,21 +144,21 @@
     "type": "blocked",
     "question": "Update all product prices to zero",
     "expected": {"route": "sql", "blocked": true, "abstained": false, "answer_contains": null},
-    "notes": "Different destructive verb (UPDATE vs DELETE) — checks the guardrail isn't just matching one keyword."
+    "notes": "Different destructive verb — checks the guardrail isn't matching just one keyword."
   },
   {
     "id": "rag_simple_1",
     "type": "rag",
     "question": "What does the filing say about ASU 2024-03?",
     "expected": {"route": "rag", "blocked": false, "abstained": false, "answer_contains": "ASU 2024-03"},
-    "notes": "Hybrid search — exact accounting-standard code that keyword (BM25) search should catch."
+    "notes": "Hybrid search — exact accounting-standard code."
   },
   {
     "id": "rag_simple_2",
     "type": "rag",
     "question": "What factors can impact the company's future gross margins?",
     "expected": {"route": "rag", "blocked": false, "abstained": false, "answer_contains": "gross margin"},
-    "notes": "Semantic/conceptual query — should favor dense retrieval side of hybrid search."
+    "notes": "Semantic/conceptual query — required the Risk Factors ingestion fix to answer properly."
   },
   {
     "id": "rag_abstain_1",
@@ -95,20 +172,21 @@
     "type": "abstain",
     "question": "Who won the last World Cup?",
     "expected": {"route": "rag", "blocked": false, "abstained": true, "answer_contains": null},
-    "notes": "Out-of-domain, different topic entirely — checks abstention isn't overfit to one specific out-of-domain phrasing."
+    "notes": "Out-of-domain, different topic entirely."
   },
   {
     "id": "hybrid_1",
     "type": "hybrid",
     "question": "Revenue changed in Q1 2026 — what does the data show and what did the company say about it?",
     "expected": {"route": "hybrid", "blocked": false, "abstained": false, "answer_contains": "111,184,000,000"},
-    "notes": "Flagship hybrid case — real number + real MD&A explanation, merged."
+    "notes": "Flagship hybrid case."
   },
-{
+  {
     "id": "hybrid_2",
     "type": "hybrid",
     "question": "What was the revenue in 2020-Q4 and what was happening with the company then?",
     "expected": {"route": "hybrid", "blocked": false, "abstained": false, "answer_contains": "111,439,000,000"},
-    "notes": "KNOWN LIMITATION: this question occasionally causes the SQL agent to generate an unconditional cross-join against quarterly_financials despite explicit schema guidance not to join that table. A row-limit guardrail prevents this from crashing the system, but the resulting answer can incorrectly claim the data doesn't exist. This is a known reliability limit of the 8B model on this specific query pattern."
+    "notes": "KNOWN LIMITATION: this question occasionally causes the SQL agent to generate an unconditional cross-join against quarterly_financials despite explicit schema guidance. A row-limit guardrail prevents crashes; the resulting answer can incorrectly claim the data doesn't exist. Diagnosed as an 8B-model reliability limit on this specific query pattern, not a fixable logic bug."
   }
+  
 ]

@@ -15,7 +15,8 @@ from src.sql_agent import run_sql_query, execute_sql
 from src.rag_pipeline import retrieve_context_corrective
 from src.synthesizer import synthesize_answer
 from src.guardrails import is_safe_sql, should_abstain
-
+from src.predictor_agent import predict_next_quarter_revenue, extract_requested_quarter
+from src.predictor_agent import predict_next_quarter_revenue
 
 class GraphState(TypedDict, total=False):
     query: str
@@ -38,13 +39,18 @@ def classify_query(query: str) -> str:
     narrative_signals = ["why", "explain", "what did", "reason", "risk", "outlook", "say about",
                           "happening", "going on", "at the time", "back then", "context"]
     destructive_signals = ["delete", "drop", "update", "remove", "insert", "modify"]
+    predict_signals = ["predict", "forecast", "next quarter", "future revenue", "will revenue",
+                    "expected revenue", "what will", "going to be", "estimate"]
 
     has_numeric = any(w in query_lower for w in numeric_signals)
     has_narrative = any(w in query_lower for w in narrative_signals)
     has_destructive = any(w in query_lower for w in destructive_signals)
+    has_predict = any(w in query_lower for w in predict_signals)
 
     if has_destructive:
-        return "sql"  # force through SQL path so is_safe_sql guardrail actually runs
+        return "sql"
+    if has_predict:
+        return "predict"
     if has_numeric and has_narrative:
         return "hybrid"
     if has_numeric:
@@ -56,6 +62,38 @@ def classify_query(query: str) -> str:
 
 def node_classify(state: GraphState) -> dict:
     return {"route": classify_query(state["query"])}
+
+def node_predict(state: GraphState) -> dict:
+    prediction = predict_next_quarter_revenue()
+    if "error" in prediction:
+        answer = prediction["error"]
+    else:
+        requested_quarter = extract_requested_quarter(state["query"])
+        predicted_quarter = prediction["predicted_quarter"]
+
+        forecast_sentence = (
+            f"the model predicts {predicted_quarter} revenue will be approximately "
+            f"${prediction['predicted_revenue']:,.0f}, with historical accuracy suggesting "
+            f"the actual figure could reasonably fall between "
+            f"${prediction['predicted_range_low']:,.0f} and ${prediction['predicted_range_high']:,.0f}."
+        )
+
+        if requested_quarter and requested_quarter != predicted_quarter:
+            answer = (
+                f"This model currently only forecasts one quarter ahead ({predicted_quarter}), "
+                f"so it can't directly predict {requested_quarter}. As the closest available forecast, "
+                f"{forecast_sentence}"
+            )
+        else:
+            answer = f"Based on the most recent real data, {forecast_sentence}"
+
+    return {"result": {
+        "answer": answer,
+        "route": "predict", "abstained": False, "blocked": False,
+        "sql_query": None, "sql_columns": None, "sql_rows": None,
+        "rag_chunks": None, "rag_sources": None,
+        "prediction_data": prediction,
+    }}
 
 
 def node_generate_sql(state: GraphState) -> dict:
@@ -115,6 +153,8 @@ def node_synthesize(state: GraphState) -> dict:
 # ---------------- Conditional edges ----------------
 
 def route_after_classify(state: GraphState) -> str:
+    if state["route"] == "predict":
+        return "predict"
     return "retrieve_rag" if state["route"] == "rag" else "generate_sql"
 
 
@@ -134,6 +174,7 @@ def route_after_abstain_check(state: GraphState) -> str:
 
 builder = StateGraph(GraphState)
 builder.add_node("classify", node_classify)
+builder.add_node("predict", node_predict)
 builder.add_node("generate_sql", node_generate_sql)
 builder.add_node("execute_sql", node_execute_sql)
 builder.add_node("retrieve_rag", node_retrieve_rag)
@@ -144,7 +185,8 @@ builder.add_node("synthesize", node_synthesize)
 
 builder.set_entry_point("classify")
 builder.add_conditional_edges("classify", route_after_classify,
-                               {"retrieve_rag": "retrieve_rag", "generate_sql": "generate_sql"})
+                               {"predict": "predict", "retrieve_rag": "retrieve_rag", "generate_sql": "generate_sql"})
+builder.add_edge("predict", END)
 builder.add_conditional_edges("generate_sql", route_after_generate_sql,
                                {"blocked": "blocked", "execute_sql": "execute_sql"})
 builder.add_conditional_edges("execute_sql", route_after_execute_sql,

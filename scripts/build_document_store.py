@@ -40,6 +40,22 @@ def strip_html_to_text(html: str) -> str:
         tag.decompose()
     return soup.get_text(separator="\n")
 
+RISK_START_PATTERN = re.compile(r"item\s+1a\.?\s+risk factors", re.IGNORECASE)
+RISK_END_PATTERN = re.compile(r"item\s+1b\.?\s+unresolved staff comments|item\s+2\.?\s+properties", re.IGNORECASE)
+
+
+def extract_risk_factors_section(text: str) -> str:
+    start_matches = list(RISK_START_PATTERN.finditer(text))
+    if not start_matches:
+        print("  WARNING: could not find Risk Factors start marker.")
+        return ""
+    start = start_matches[-1].start()  # last match, same ToC-avoidance logic as MD&A
+
+    end_matches = list(RISK_END_PATTERN.finditer(text))
+    end_matches_after_start = [m for m in end_matches if m.start() > start]
+    end = end_matches_after_start[0].start() if end_matches_after_start else min(start + 40000, len(text))
+
+    return text[start:end].strip()
 
 def extract_mda_section(text: str, is_10q: bool = False) -> str:
     start_pattern = MDA_START_PATTERN_10Q if is_10q else MDA_START_PATTERN
@@ -86,16 +102,18 @@ if __name__ == "__main__":
             html = f.read()
 
         text = strip_html_to_text(html)
-        mda_text = extract_mda_section(text, is_10q=is_10q)
-        if not mda_text:
-            continue
+        sections_to_process = [("MD&A", extract_mda_section(text, is_10q=is_10q))]
+        if not is_10q:
+            sections_to_process.append(("Risk Factors", extract_risk_factors_section(text)))
 
-        chunks = chunk_text(mda_text)
-        for chunk in chunks:
-            all_chunks.append(chunk)
-            all_metadatas.append({"source_file": filename})
-
-        print(f"  -> {len(chunks)} chunks extracted, {len(mda_text)} characters of MD&A text")
+        for section_name, section_text in sections_to_process:
+            if not section_text:
+                continue
+            chunks = chunk_text(section_text)
+            for chunk in chunks:
+                all_chunks.append(chunk)
+                all_metadatas.append({"source_file": filename, "section": section_name})
+            print(f"  -> {section_name}: {len(chunks)} chunks, {len(section_text)} characters")
 
     if all_chunks:
         ingest_documents(all_chunks, all_metadatas)

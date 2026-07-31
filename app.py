@@ -17,22 +17,35 @@ ROUTE_BADGES = {
     "sql": "🗄️ **SQL path**",
     "rag": "📄 **RAG path**",
     "hybrid": "🔀 **Hybrid path** (SQL + RAG)",
+    "predict": "📈 **Prediction path** (XGBoost)",
 }
-
 EXAMPLE_QUESTIONS = [
     "What was total revenue in 2024?",
-    "Which customers placed the most orders?",
+    "Which customer placed the most orders?",
     "Revenue changed in Q1 2026 — what does the data show and what did the company say about it?",
     "What does the filing say about ASU 2024-03?",
     "Delete all customer records",
     "What is LLM?",
+    "Predict next quarter revenue",
 ]
+
+def escape_markdown_dollars(text: str) -> str:
+    """Streamlit's markdown renderer treats $ as LaTeX math delimiters —
+    escape it so dollar amounts display as plain text instead."""
+    return text.replace("$", "\\$")
 
 def render_details(result: dict) -> None:
     if result.get("blocked"):
         st.error("Blocked by guardrails: this query would have modified data.")
     elif result.get("abstained"):
         st.warning("The system didn't find enough evidence and abstained rather than guessing.")
+    if result.get("prediction_data"):
+        pd_data = result["prediction_data"]
+        if "error" not in pd_data:
+            st.markdown("**Forecast details:**")
+            st.write(f"Based on quarters: {', '.join(pd_data['based_on_quarters'])}")
+            st.write(f"Historical values used: {[f'${v:,.0f}' for v in pd_data['based_on_values']]}")
+            st.write(f"Model backtest MAPE: {pd_data['model_mape']}%")
     if result.get("sql_query"):
         st.markdown("**Generated SQL:**")
         st.code(result["sql_query"], language="sql")
@@ -69,7 +82,7 @@ if "history" not in st.session_state:
 
 for msg in st.session_state.history:
     with st.chat_message(msg["role"]):
-        st.markdown(msg["content"])
+        st.markdown(escape_markdown_dollars(msg["content"]))
         if msg["role"] == "assistant" and msg.get("details"):
             with st.expander(f"Show reasoning — {ROUTE_BADGES.get(msg['details']['route'], '')}"):
                 render_details(msg["details"])
@@ -87,7 +100,7 @@ if query:
         with st.spinner("Routing and answering..."):
             result = route_query(query)
         st.markdown(f"{ROUTE_BADGES.get(result['route'], '')}")
-        st.markdown(result["answer"])
+        st.markdown(escape_markdown_dollars(result["answer"]))
         with st.expander("Show reasoning"):
             render_details(result)
 
