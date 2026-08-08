@@ -17,7 +17,7 @@ ROUTE_BADGES = {
     "sql": "🗄️ **SQL path**",
     "rag": "📄 **RAG path**",
     "hybrid": "🔀 **Hybrid path** (SQL + RAG)",
-    "predict": "📈 **Prediction path** (XGBoost)",
+    "predict": "📈 **Prediction path** (SARIMA)",
 }
 EXAMPLE_QUESTIONS = [
     "What was total revenue in 2024?",

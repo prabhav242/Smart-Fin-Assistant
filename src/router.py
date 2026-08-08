@@ -15,8 +15,7 @@ from src.sql_agent import run_sql_query, execute_sql
 from src.rag_pipeline import retrieve_context_corrective
 from src.synthesizer import synthesize_answer
 from src.guardrails import is_safe_sql, should_abstain
-from src.predictor_agent import predict_next_quarter_revenue, extract_requested_quarter
-from src.predictor_agent import predict_next_quarter_revenue
+from src.predictor_agent import predict_revenue, extract_requested_quarter
 
 class GraphState(TypedDict, total=False):
     query: str
@@ -64,32 +63,26 @@ def node_classify(state: GraphState) -> dict:
     return {"route": classify_query(state["query"])}
 
 def node_predict(state: GraphState) -> dict:
-    prediction = predict_next_quarter_revenue()
+    requested_quarter = extract_requested_quarter(state["query"])
+    prediction = predict_revenue(target_quarter=requested_quarter)
+
     if "error" in prediction:
         answer = prediction["error"]
     else:
-        requested_quarter = extract_requested_quarter(state["query"])
-        predicted_quarter = prediction["predicted_quarter"]
-
-        forecast_sentence = (
-            f"the model predicts {predicted_quarter} revenue will be approximately "
-            f"${prediction['predicted_revenue']:,.0f}, with historical accuracy suggesting "
-            f"the actual figure could reasonably fall between "
-            f"${prediction['predicted_range_low']:,.0f} and ${prediction['predicted_range_high']:,.0f}."
+        horizon_note = (
+            f" This is {prediction['quarters_ahead']} quarter(s) ahead of the most recent real data, "
+            f"so uncertainty is wider than a near-term forecast."
+            if prediction["quarters_ahead"] > 1 else ""
+        )
+        answer = (
+            f"The SARIMA forecasting model predicts {prediction['predicted_quarter']} revenue will be "
+            f"approximately ${prediction['predicted_revenue']:,.0f}, with an 80% confidence interval of "
+            f"${prediction['predicted_range_low']:,.0f} to ${prediction['predicted_range_high']:,.0f} "
+            f"(backtested MAPE: {prediction['model_mape']}%).{horizon_note}"
         )
 
-        if requested_quarter and requested_quarter != predicted_quarter:
-            answer = (
-                f"This model currently only forecasts one quarter ahead ({predicted_quarter}), "
-                f"so it can't directly predict {requested_quarter}. As the closest available forecast, "
-                f"{forecast_sentence}"
-            )
-        else:
-            answer = f"Based on the most recent real data, {forecast_sentence}"
-
     return {"result": {
-        "answer": answer,
-        "route": "predict", "abstained": False, "blocked": False,
+        "answer": answer, "route": "predict", "abstained": False, "blocked": False,
         "sql_query": None, "sql_columns": None, "sql_rows": None,
         "rag_chunks": None, "rag_sources": None,
         "prediction_data": prediction,
