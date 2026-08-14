@@ -36,7 +36,8 @@ def classify_query(query: str) -> str:
     numeric_signals = ["revenue", "total", "how many", "average", "sales",
                         "quarter", "count", "customers", "orders", "products"]
     narrative_signals = ["why", "explain", "what did", "reason", "risk", "outlook", "say about",
-                          "happening", "going on", "at the time", "back then", "context"]
+                      "happening", "going on", "at the time", "back then", "context",
+                      "what will", "going to be", "estimate", "explanation"]
     destructive_signals = ["delete", "drop", "update", "remove", "insert", "modify"]
     predict_signals = ["predict", "forecast", "next quarter", "future revenue", "will revenue",
                     "expected revenue", "what will", "going to be", "estimate"]

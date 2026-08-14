@@ -187,6 +187,41 @@
     "question": "What was the revenue in 2020-Q4 and what was happening with the company then?",
     "expected": {"route": "hybrid", "blocked": false, "abstained": false, "answer_contains": "111,439,000,000"},
     "notes": "KNOWN LIMITATION: this question occasionally causes the SQL agent to generate an unconditional cross-join against quarterly_financials despite explicit schema guidance. A row-limit guardrail prevents crashes; the resulting answer can incorrectly claim the data doesn't exist. Diagnosed as an 8B-model reliability limit on this specific query pattern, not a fixable logic bug."
+  },
+  {
+    "id": "rag_simple_3",
+    "type": "rag",
+    "question": "What does the filing say about the company's dividend policy?",
+    "expected": {"route": "rag", "blocked": false, "abstained": false, "answer_contains": "dividend"},
+    "notes": "Tests retrieval on a different real MD&A topic."
+  },
+  {
+    "id": "rag_simple_4",
+    "type": "rag",
+    "question": "What is driving the growth in research and development expense?",
+    "expected": {"route": "rag", "blocked": false, "abstained": false, "answer_contains": "research"},
+    "notes": "Tests retrieval on a specific real expense-category discussion."
+  },
+  {
+    "id": "rag_simple_5",
+    "type": "rag",
+    "question": "What does the filing say about ASU 2025-01?",
+    "expected": {"route": "rag", "blocked": false, "abstained": false, "answer_contains": "2025-01"},
+    "notes": "A second exact accounting-standard-code test, same pattern as the ASU 2024-03 case."
+  },
+  {
+    "id": "hybrid_3",
+    "type": "hybrid",
+    "question": "What was the revenue in 2025-Q3 and what did the company say about it?",
+    "expected": {"route": "hybrid", "blocked": false, "abstained": false, "answer_contains": "102,466,000,000"},
+    "notes": "A third hybrid case using a different real quarter with matching document coverage."
+  },
+  {
+    "id": "hybrid_4",
+    "type": "hybrid",
+    "question": "How did revenue in 2026-Q1 compare to the prior year, and what explanation did the company give?",
+    "expected": {"route": "hybrid", "blocked": false, "abstained": false, "answer_contains": "111,184,000,000"},
+    "notes": "A fourth hybrid case, different phrasing style, testing generalization."
   }
   
 ]
