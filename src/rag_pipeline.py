@@ -121,17 +121,6 @@ def ingest_documents(chunks: list[str], metadatas: list[dict]) -> None:
     collection.add(documents=chunks, metadatas=metadatas, ids=ids)
 
 
-def retrieve_context(query: str, top_k: int = 4) -> dict:
-    """Raw vector similarity search — returns the top_k chunks, no grading."""
-    collection = get_collection()
-    results = collection.query(query_texts=[query], n_results=top_k)
-    return {
-        "chunks": results["documents"][0],
-        "metadatas": results["metadatas"][0],
-        "distances": results["distances"][0],
-    }
-
-
 def grade_chunk_relevance(query: str, chunk: str) -> bool:
     """Asks the LLM a simple yes/no: does this chunk help answer the question?"""
     prompt = f"""Question: {query}
